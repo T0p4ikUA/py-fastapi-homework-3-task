@@ -76,7 +76,7 @@ async def register_user(
 
         await db.commit()
         await db.refresh(new_user)
-    except SQLAlchemyError as e:
+    except (SQLAlchemyError, Exception) as e:
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -229,7 +229,7 @@ async def reset_password(
 @router.post(
     "/login/",
     response_model=UserLoginResponseSchema,
-    status_code=status.HTTP_201_CREATED,  # Змінено з 200 на 201
+    status_code=status.HTTP_201_CREATED,
 )
 async def login_user(
     login_data: UserLoginRequestSchema,
@@ -306,6 +306,12 @@ async def refresh_access_token(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token not found.",
+        )
+
+    if refresh_token_record.user_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token user mismatch.",
         )
 
     stmt_user = select(UserModel).where(UserModel.id == user_id)
